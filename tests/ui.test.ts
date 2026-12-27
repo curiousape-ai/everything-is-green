@@ -261,3 +261,85 @@ describe("DOM integrity", () => {
     }
   });
 });
+
+describe("double-click and double-tap", () => {
+  test("the second click of a double-click on a choice does not press Continue", () => {
+    start();
+    choose(0);
+    next();
+    expect(weekLabel(app)).toBe("Week 2");
+    choose(0);
+    // The re-render puts Continue under the pointer, so the second click lands on it.
+    click(document.getElementById("continue"), { detail: 2 });
+    expect(heading(app)).toBe("After that");
+    expect(weekLabel(app)).toBe("Week 2");
+    next();
+    expect(weekLabel(app)).toBe("Week 3");
+  });
+
+  test("the second click of a double-click on Continue does not pick a choice", () => {
+    start();
+    choose(0);
+    next();
+    // Week two's second choice is now under the pointer.
+    click(choiceButtons(app)[1], { detail: 2 });
+    expect(heading(app)).toBe("The original date");
+    expect(weekLabel(app)).toBe("Week 2");
+    expect(choiceButtons(app)).toHaveLength(2);
+  });
+
+  test("a repeated click on Start or on the title button is ignored", () => {
+    click(document.getElementById("start"), { detail: 2 });
+    expect(app.querySelector("h1")?.textContent).toBe("Everything Is Green");
+    playTextPath(USEFUL);
+    click(document.getElementById("restart"), { detail: 3 });
+    expect(app.querySelector(".ending")).not.toBeNull();
+    click(document.getElementById("restart"));
+    expect(app.querySelector("h1")?.textContent).toBe("Everything Is Green");
+  });
+
+  test("keyboard activation (detail 0) still works on every screen", () => {
+    click(document.getElementById("start"), { detail: 0 });
+    expect(weekLabel(app)).toBe("Week 1");
+    click(choiceButtons(app)[0], { detail: 0 });
+    expect(heading(app)).toBe("After that");
+    click(document.getElementById("continue"), { detail: 0 });
+    expect(weekLabel(app)).toBe("Week 2");
+  });
+
+  test("continuing with nothing pending does not skip a week", async () => {
+    start();
+    choose(0);
+    next();
+    expect(weekLabel(app)).toBe("Week 2");
+  });
+});
+
+describe("focus management", () => {
+  test("each screen moves focus to its heading", () => {
+    const focused = () => document.activeElement;
+    expect(focused()?.tagName).toBe("H1");
+    expect(focused()?.getAttribute("tabindex")).toBe("-1");
+    start();
+    expect(focused()?.tagName).toBe("H2");
+    expect(focused()?.textContent).toBe("The dependency is late");
+    choose(0);
+    expect(focused()?.textContent).toBe("After that");
+    next();
+    expect(focused()?.textContent).toBe("The original date");
+  });
+
+  test("the review and the title take focus too", () => {
+    playTextPath(USEFUL);
+    expect(document.activeElement?.textContent).toBe("Something actually improved");
+    click(document.getElementById("restart"));
+    expect(document.activeElement?.textContent).toBe("Everything Is Green");
+  });
+
+  test("buttons declare type=button", () => {
+    start();
+    for (const button of app.querySelectorAll("button")) {
+      expect(button.getAttribute("type")).toBe("button");
+    }
+  });
+});

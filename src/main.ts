@@ -30,6 +30,25 @@ interface PendingOutcome {
 let pending: PendingOutcome | null = null;
 let lastReview: { title: string; green: number } | null = null;
 
+/**
+ * A double-click or double-tap lands its second click on whatever the re-render
+ * put under the pointer, which could pick a choice or skip the consequence
+ * screen. Browsers mark that second click with detail 2 or more. Keyboard and
+ * assistive-technology activations have detail 0.
+ */
+function isRepeatClick(event: object): boolean {
+  const detail = (event as { detail?: unknown }).detail;
+  return typeof detail === "number" && detail > 1;
+}
+
+/** Move keyboard focus to the new screen's heading so it is announced and not lost to the page. */
+function focusScreen() {
+  const heading = app.querySelector<HTMLElement>("h1, h2");
+  if (!heading) return;
+  heading.setAttribute("tabindex", "-1");
+  heading.focus({ preventScroll: true });
+}
+
 function resourceDeltas(
   before: Record<ResourceKey, number>,
   after: Record<ResourceKey, number>
@@ -116,11 +135,15 @@ function renderTitle() {
           : ""
       }
       <div class="choices">
-        <button id="start">${lastReview ? "Try another approach" : "Start the quarter"}</button>
+        <button type="button" id="start">${lastReview ? "Try another approach" : "Start the quarter"}</button>
       </div>
     </div>
   `;
-  document.getElementById("start")?.addEventListener("click", startQuarter);
+  document.getElementById("start")?.addEventListener("click", (event) => {
+    if (isRepeatClick(event)) return;
+    startQuarter();
+  });
+  focusScreen();
 }
 
 function startQuarter() {
@@ -164,7 +187,7 @@ function render() {
           ${currentEvent.choices
             .map(
               (c, i) =>
-                `<button data-choice="${i}">${c.text}</button>`
+                `<button type="button" data-choice="${i}">${c.text}</button>`
             )
             .join("")}
         </div>
@@ -173,12 +196,15 @@ function render() {
   `;
 
   app.querySelectorAll("button[data-choice]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (event) => {
+      if (isRepeatClick(event)) return;
       const idx = Number((btn as HTMLElement).dataset.choice);
-      const choice = currentEvent!.choices[idx];
+      const choice = currentEvent?.choices[idx];
+      if (!choice) return;
       handleChoice(choice);
     });
   });
+  focusScreen();
 }
 
 function handleChoice(choice: Choice) {
@@ -226,17 +252,22 @@ function renderOutcome() {
         }
         ${deltaLines ? `<ul class="deltas">${deltaLines}</ul>` : ""}
         <div class="choices">
-          <button id="continue">${continueLabel}</button>
+          <button type="button" id="continue">${continueLabel}</button>
         </div>
       </main>
     </div>
   `;
 
-  document.getElementById("continue")?.addEventListener("click", continueAfterOutcome);
+  document.getElementById("continue")?.addEventListener("click", (event) => {
+    if (isRepeatClick(event)) return;
+    continueAfterOutcome();
+  });
+  focusScreen();
 }
 
 function continueAfterOutcome() {
-  const shouldEnd = pending?.endsRun ?? false;
+  if (!pending) return;
+  const shouldEnd = pending.endsRun;
   pending = null;
   if (shouldEnd) {
     finishQuarter();
@@ -268,13 +299,15 @@ function renderEnding(ending: Ending) {
         <p class="share-customer">${customerLine(state.resources.progress)}</p>
         ${last ? `<p class="decision">Decision that mattered: ${last.summary}</p>` : ""}
       </div>
-      <button id="restart">See the title</button>
+      <button type="button" id="restart">See the title</button>
     </div>
   `;
-  document.getElementById("restart")?.addEventListener("click", () => {
+  document.getElementById("restart")?.addEventListener("click", (event) => {
+    if (isRepeatClick(event)) return;
     pending = null;
     renderTitle();
   });
+  focusScreen();
 }
 
 renderTitle();
