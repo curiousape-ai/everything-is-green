@@ -91,7 +91,7 @@ header {
   font-weight: 600;
 }
 
-h2 {
+main > h1[aria-describedby] {
   margin: 0 0 0.75rem 0;
   font-size: 1.35rem;
 }
@@ -251,7 +251,7 @@ button:hover {
   color: #3d4f44;
 }
 
-.share-card h3 {
+.share-card h2 {
   margin: 0 0 0.6rem;
   font-size: 1.45rem;
   line-height: 1.25;

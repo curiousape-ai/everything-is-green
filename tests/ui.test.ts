@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { bootApp, choiceButtons, click, heading, weekLabel } from "./helpers";
 
 let app: HTMLDivElement;
@@ -237,7 +237,13 @@ describe("DOM integrity", () => {
     const check = () => {
       const ids = [...app.querySelectorAll("[id]")].map((el) => el.id);
       expect(new Set(ids).size).toBe(ids.length);
-      expect(app.querySelectorAll("h1, h2").length).toBeGreaterThan(0);
+      expect(app.querySelectorAll("main")).toHaveLength(1);
+      expect(app.querySelectorAll("h1")).toHaveLength(1);
+      expect(app.querySelector("main h1")).toBe(document.activeElement);
+      if (weekLabel(app)) {
+        const descriptionId = document.activeElement?.getAttribute("aria-describedby");
+        expect(document.getElementById(descriptionId ?? "")?.textContent).toBe(weekLabel(app));
+      }
       for (const button of app.querySelectorAll("button")) {
         expect(button.textContent?.trim()).not.toBe("");
       }
@@ -321,12 +327,24 @@ describe("focus management", () => {
     expect(focused()?.tagName).toBe("H1");
     expect(focused()?.getAttribute("tabindex")).toBe("-1");
     start();
-    expect(focused()?.tagName).toBe("H2");
+    expect(focused()?.tagName).toBe("H1");
     expect(focused()?.textContent).toBe("The dependency is late");
     choose(0);
     expect(focused()?.textContent).toBe("After that");
     next();
     expect(focused()?.textContent).toBe("The original date");
+  });
+
+  test("a new screen returns the viewport to the top of the desk", () => {
+    const scrollTo = vi.spyOn(window, "scrollTo");
+    try {
+      start();
+      scrollTo.mockClear();
+      choose(0);
+      expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    } finally {
+      scrollTo.mockRestore();
+    }
   });
 
   test("the review and the title take focus too", () => {

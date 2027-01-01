@@ -45,10 +45,11 @@ function onScreenClick(button: Element | null, action: () => void) {
 
 /** Move keyboard focus to the new screen's heading so it is announced and not lost to the page. */
 function focusScreen() {
-  const heading = app.querySelector<HTMLElement>("h1, h2");
+  const heading = app.querySelector("h1");
   if (!heading) return;
   heading.setAttribute("tabindex", "-1");
-  heading.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+  heading.focus();
 }
 
 function resourceDeltas(
@@ -85,7 +86,7 @@ function peopleRow(relationships: Record<string, number>): string {
     (person) =>
       `<li class="person" data-person="${person.id}">${person.name} <span>${relationships[person.id] ?? 0}</span></li>`
   ).join("");
-  return `<ul class="people">${items}</ul>`;
+  return `<ul class="people" role="list">${items}</ul>`;
 }
 
 function peopleDeltaList(people: { id: string; delta: number }[]): string {
@@ -93,7 +94,7 @@ function peopleDeltaList(people: { id: string; delta: number }[]): string {
   const items = people
     .map((person) => `<li>${relationshipLine(person.id, person.delta)}</li>`)
     .join("");
-  return `<ul class="people-delta">${items}</ul>`;
+  return `<ul class="people-delta" role="list">${items}</ul>`;
 }
 
 function relationshipDeltas(
@@ -113,10 +114,10 @@ function slotList(slots: string[], keeps?: string[], afterHours?: boolean): stri
       const kept = keeps.includes(slot);
       const cls = kept ? (afterHours ? "kept after-hours" : "kept") : "dropped";
       const label = kept ? (afterHours ? "After hours" : "Done") : "Waits";
-      return `<li class="${cls}">${slot}<span class="slot-state">${label}</span></li>`;
+      return `<li class="${cls}">${slot} <span class="slot-state">${label}</span></li>`;
     })
     .join("");
-  return `<ul class="slots">${items}</ul>`;
+  return `<ul class="slots" role="list">${items}</ul>`;
 }
 
 function finishQuarter() {
@@ -127,7 +128,7 @@ function finishQuarter() {
 
 function renderTitle() {
   app.innerHTML = `
-    <div class="desktop title-screen">
+    <main class="desktop title-screen">
       <p class="share-kicker">Quarterly review</p>
       <h1>Everything Is Green</h1>
       <p>Keep the dashboard green until the next review.</p>
@@ -139,7 +140,7 @@ function renderTitle() {
       <div class="choices">
         <button type="button" id="start">${lastReview ? "Try another approach" : "Start the quarter"}</button>
       </div>
-    </div>
+    </main>
   `;
   onScreenClick(app.querySelector("#start"), startQuarter);
   focusScreen();
@@ -172,12 +173,12 @@ function render() {
   app.innerHTML = `
     <div class="desktop">
       <header>
-        <div class="week">Week ${state.week}</div>
+        <div class="week" id="current-week">Week ${state.week}</div>
         <div class="resources">${resourceStrip(state.resources)}</div>
         ${peopleRow(state.relationships)}
       </header>
       <main>
-        <h2>${currentEvent.title}</h2>
+        <h1 aria-describedby="current-week">${currentEvent.title}</h1>
         <p>${currentEvent.text}</p>
         ${currentEvent.slots?.length ? slotList(currentEvent.slots) : ""}
         <div class="choices">
@@ -227,12 +228,12 @@ function renderOutcome() {
   app.innerHTML = `
     <div class="desktop outcome">
       <header>
-        <div class="week">Week ${state.week}</div>
+        <div class="week" id="current-week">Week ${state.week}</div>
         <div class="resources">${resourceStrip(state.resources)}</div>
         ${peopleRow(state.relationships)}
       </header>
       <main>
-        <h2>After that</h2>
+        <h1 aria-describedby="current-week">After that</h1>
         <p>${pending.summary}</p>
         ${peopleDeltaList(pending.people)}
         ${
@@ -272,14 +273,14 @@ function renderEnding(ending: Ending) {
   const last = state.history[state.history.length - 1];
   const green = state.resources.confidence;
   app.innerHTML = `
-    <div class="desktop ending">
+    <main class="desktop ending">
       <h1>${ending.title}</h1>
       <p>${ending.text}</p>
       <div class="share-card ${ending.id}">
         <p class="share-kicker">Quarterly review</p>
         <p class="share-green">${green}<span>%</span></p>
         <p class="share-caption">How green you stayed</p>
-        <h3>${ending.shareCard.headline}</h3>
+        <h2>${ending.shareCard.headline}</h2>
         <ul>
           ${ending.shareCard.lines.map((l) => `<li>${l}</li>`).join("")}
         </ul>
@@ -287,7 +288,7 @@ function renderEnding(ending: Ending) {
         ${last ? `<p class="decision">Decision that mattered: ${last.summary}</p>` : ""}
       </div>
       <button type="button" id="restart">See the title</button>
-    </div>
+    </main>
   `;
   onScreenClick(app.querySelector("#restart"), renderTitle);
   focusScreen();
