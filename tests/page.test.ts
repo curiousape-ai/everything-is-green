@@ -1,10 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
-import { beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 const root = resolve(import.meta.dirname, "..");
-const dist = resolve(root, "dist");
 
 function parse(html: string): Document {
   return new DOMParser().parseFromString(html, "text/html");
@@ -31,14 +30,25 @@ describe("source page", () => {
 });
 
 describe("production build", () => {
+  let dist: string;
   let html = "";
   let doc: Document;
 
   beforeAll(() => {
-    execFileSync("npx", ["vite", "build"], { cwd: root, stdio: "pipe" });
+    dist = mkdtempSync(resolve(root, "node_modules/.production-test-"));
+    execFileSync(process.execPath, [
+      resolve(root, "node_modules/vite/bin/vite.js"),
+      "build",
+      "--outDir",
+      dist,
+    ], { cwd: root, stdio: "pipe" });
     html = readFileSync(resolve(dist, "index.html"), "utf8");
     doc = parse(html);
   }, 120_000);
+
+  afterAll(() => {
+    if (dist) rmSync(dist, { recursive: true, force: true });
+  });
 
   test("keeps the title, language and mount point", () => {
     expect(doc.documentElement.getAttribute("lang")).toBe("en");

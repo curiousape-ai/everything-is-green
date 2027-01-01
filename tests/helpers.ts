@@ -72,7 +72,7 @@ export function click(el: Element | null | undefined, init: MouseEventInit = {})
 }
 
 export function heading(app: Element): string {
-  return (app.querySelector("h2") ?? app.querySelector("h1"))?.textContent?.trim() ?? "";
+  return app.querySelector("h1")?.textContent?.trim() ?? "";
 }
 
 export function weekLabel(app: Element): string {

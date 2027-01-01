@@ -55,11 +55,11 @@ header {
 }
 
 .resource.green {
-  color: #128a38;
+  color: #08752c;
 }
 
 .resource.held {
-  color: #2f8f55;
+  color: #237840;
 }
 
 .resource.slipped {
@@ -91,7 +91,7 @@ header {
   font-weight: 600;
 }
 
-h2 {
+main > h1[aria-describedby] {
   margin: 0 0 0.75rem 0;
   font-size: 1.35rem;
 }
@@ -116,6 +116,11 @@ button {
 
 button:hover {
   background: #dce8de;
+}
+
+button:focus-visible {
+  outline: 2px solid #1d6b4a;
+  outline-offset: 2px;
 }
 
 #continue,
@@ -173,7 +178,7 @@ button:hover {
 }
 
 .slots li.kept .slot-state {
-  color: #128a38;
+  color: #08752c;
 }
 
 .slots li.after-hours {
@@ -215,7 +220,7 @@ button:hover {
   min-height: 520px;
   box-sizing: border-box;
   margin: 1.5rem auto;
-  padding: 28px 28px 24px;
+  padding: clamp(1rem, 4vw, 1.75rem);
   background: #f3f6f3;
   color: #14221a;
   border: 1px solid #c9d5cc;
@@ -234,7 +239,7 @@ button:hover {
 
 .share-green {
   margin: 1.1rem 0 0;
-  font-size: 5.5rem;
+  font-size: clamp(2.75rem, 12vw, 5.5rem);
   font-weight: 700;
   letter-spacing: -0.05em;
   line-height: 0.9;
@@ -242,7 +247,7 @@ button:hover {
 }
 
 .share-green span {
-  font-size: 2rem;
+  font-size: 0.36em;
   margin-left: 0.1rem;
 }
 
@@ -251,7 +256,7 @@ button:hover {
   color: #3d4f44;
 }
 
-.share-card h3 {
+.share-card h2 {
   margin: 0 0 0.6rem;
   font-size: 1.45rem;
   line-height: 1.25;
@@ -270,11 +275,11 @@ button:hover {
 }
 
 .share-card.board-noticed .share-green {
-  color: #128a38;
+  color: #08752c;
 }
 
 .share-card.still-green .share-green {
-  color: #2f8f55;
+  color: #237840;
 }
 
 .share-card.useful-release .share-green {
@@ -299,4 +304,10 @@ button:hover {
 
 #restart {
   align-self: center;
+}
+
+@media (max-width: 420px) {
+  .resources {
+    grid-template-columns: 1fr;
+  }
 }
