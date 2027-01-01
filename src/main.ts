@@ -15,7 +15,6 @@ const RESOURCE_ORDER: ResourceKey[] = ["progress", "confidence", "trust", "energ
 const app = document.querySelector<HTMLDivElement>("#app")!;
 
 let state: GameState = createInitialState();
-let currentEvent: Event | null = null;
 
 interface PendingOutcome {
   summary: string;
@@ -36,9 +35,12 @@ let lastReview: { title: string; green: number } | null = null;
  * screen. Browsers mark that second click with detail 2 or more. Keyboard and
  * assistive-technology activations have detail 0.
  */
-function isRepeatClick(event: object): boolean {
-  const detail = (event as { detail?: unknown }).detail;
-  return typeof detail === "number" && detail > 1;
+function onScreenClick(button: Element | null, action: () => void) {
+  button?.addEventListener("click", (event) => {
+    // A replaced screen's controls must never act on the current quarter.
+    if ((event as MouseEvent).detail > 1 || !app.contains(button)) return;
+    action();
+  });
 }
 
 /** Move keyboard focus to the new screen's heading so it is announced and not lost to the page. */
@@ -139,16 +141,12 @@ function renderTitle() {
       </div>
     </div>
   `;
-  document.getElementById("start")?.addEventListener("click", (event) => {
-    if (isRepeatClick(event)) return;
-    startQuarter();
-  });
+  onScreenClick(app.querySelector("#start"), startQuarter);
   focusScreen();
 }
 
 function startQuarter() {
   pending = null;
-  currentEvent = null;
   state = createInitialState();
   render();
 }
@@ -159,8 +157,7 @@ function render() {
     return;
   }
 
-  const eligible = getEligibleEvents(state);
-  currentEvent = eligible.length > 0 ? eligible[0] : null;
+  const currentEvent = getEligibleEvents(state)[0];
 
   if (!currentEvent) {
     if (state.week >= 6) {
@@ -195,20 +192,13 @@ function render() {
     </div>
   `;
 
-  app.querySelectorAll("button[data-choice]").forEach((btn) => {
-    btn.addEventListener("click", (event) => {
-      if (isRepeatClick(event)) return;
-      const idx = Number((btn as HTMLElement).dataset.choice);
-      const choice = currentEvent?.choices[idx];
-      if (!choice) return;
-      handleChoice(choice);
-    });
+  app.querySelectorAll("button[data-choice]").forEach((button, index) => {
+    onScreenClick(button, () => handleChoice(currentEvent, currentEvent.choices[index]));
   });
   focusScreen();
 }
 
-function handleChoice(choice: Choice) {
-  if (!currentEvent) return;
+function handleChoice(currentEvent: Event, choice: Choice) {
   const before = { ...state.resources };
   const beforePeople = { ...state.relationships };
   state = applyChoice(state, currentEvent, choice);
@@ -258,10 +248,7 @@ function renderOutcome() {
     </div>
   `;
 
-  document.getElementById("continue")?.addEventListener("click", (event) => {
-    if (isRepeatClick(event)) return;
-    continueAfterOutcome();
-  });
+  onScreenClick(app.querySelector("#continue"), continueAfterOutcome);
   focusScreen();
 }
 
@@ -302,11 +289,7 @@ function renderEnding(ending: Ending) {
       <button type="button" id="restart">See the title</button>
     </div>
   `;
-  document.getElementById("restart")?.addEventListener("click", (event) => {
-    if (isRepeatClick(event)) return;
-    pending = null;
-    renderTitle();
-  });
+  onScreenClick(app.querySelector("#restart"), renderTitle);
   focusScreen();
 }
 

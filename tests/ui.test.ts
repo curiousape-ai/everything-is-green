@@ -343,3 +343,27 @@ describe("focus management", () => {
     }
   });
 });
+
+describe("screen transitions", () => {
+  test("a late activation of an old choice cannot overwrite the consequence or pick next week's choice", () => {
+    start();
+    const [, oldChoice] = choiceButtons(app);
+    choose(0);
+    click(oldChoice, { detail: 0 });
+    expect(app.querySelector(".people-delta")?.textContent).toBe("the dependency lead +15");
+    next();
+    click(oldChoice, { detail: 0 });
+    expect(heading(app)).toBe("The original date");
+  });
+
+  test("an old Continue button cannot dismiss a later consequence", () => {
+    start();
+    choose(0);
+    const oldContinue = document.getElementById("continue");
+    next();
+    choose(0);
+    click(oldContinue, { detail: 0 });
+    expect(heading(app)).toBe("After that");
+    expect(weekLabel(app)).toBe("Week 2");
+  });
+});
